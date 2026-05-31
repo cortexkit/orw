@@ -448,7 +448,11 @@ async function prep(cfg: Cfg, sources: IntegrationSource[], log: string) {
       },
     );
   }
-  await run(["bun", "install"], {
+  // --frozen-lockfile: respect the base repo's committed bun.lock so a fresh
+  // resolve can't drift catalog-pinned deps. Without it, bun satisfies loose
+  // peer ranges (e.g. @opentui/core ">=0.2.16") with registry-latest (0.3.0),
+  // bundling an incompatible TUI renderer that crashes on `streamOwners.get`.
+  await run(["bun", "install", "--frozen-lockfile"], {
     cwd: cfg.work_repo,
     log,
   });
