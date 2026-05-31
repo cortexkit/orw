@@ -396,6 +396,24 @@ async function verifyBuild(
     if (version !== expected) {
       throw new Error(`Built CLI reported version ${version}, expected ${expected}`);
     }
+    // Guard against opentui drift: the >=0.3 renderer ships a `streamOwners`
+    // stream-ownership map that crashes the TUI at startup with
+    // `undefined is not an object (evaluating 'streamOwners.get')`. The symbol
+    // does not exist in the 0.2.x renderer the release pins, so its presence in
+    // the compiled binary means a `bun install` drifted opentui up (usually via
+    // the @opencode-ai/plugin peer range `@opentui/core ">=x"`). Fail loudly so
+    // a TUI-broken binary is never installed.
+    const drift = await textOut([
+      "sh",
+      "-c",
+      `grep -a -c -m1 streamOwners ${JSON.stringify(cli)} || true`,
+    ]).catch(() => "0");
+    if (drift.trim() !== "0") {
+      throw new Error(
+        "Built CLI bundled opentui >=0.3 (streamOwners present); its TUI crashes at startup. " +
+          "Pin @opentui/core/@opentui/keymap/@opentui/solid to the release's tagged 0.2.x version and rebuild.",
+      );
+    }
     const app = cfg.install_desktop ? await appPath(cfg) : undefined;
     if (app) await fs.access(app);
     return {

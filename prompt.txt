@@ -12,6 +12,7 @@ Requirements:
 - Name the branch {{branch}}.
 - Merge these refs in order: {{merges}}.
 - If there are merge conflicts, resolve them completely.
+- After merging, hard-pin the opentui packages so the TUI renderer cannot drift to an incompatible newer major (a `catalog:` override does NOT constrain the `@opencode-ai/plugin` peer range `@opentui/core ">=x"`, which otherwise resolves to the latest published major and crashes the TUI at startup with `undefined is not an object (evaluating 'streamOwners.get')`).
 - Build the host CLI.
 - {{desktop_requirement}}
 - The CLI must be compiled with stable release identity: OPENCODE_CHANNEL={{channel}} and OPENCODE_VERSION={{version}}.
@@ -20,6 +21,7 @@ Exact tasks:
 1. Verify the repo is usable and fetch anything you need.
 2. Create or reset {{branch}} to refs/tags/{{tag}}.
 3. Merge {{merges}} into {{branch}}.
+3a. Pin opentui to its tagged version. Read the concrete `@opentui/core` version from the catalog in the root `package.json` (the value next to `"@opentui/core"` under the workspace catalog, e.g. `0.2.16`). In the root `package.json` `overrides`, replace the `"catalog:"` entries for `@opentui/core`, `@opentui/keymap`, and `@opentui/solid` with that exact version string. Run `bun install`, then verify `node_modules/.bun` contains no `@opentui+core@` directory with a different major/minor (there must be no `0.3.x`). If a stray newer copy remains, delete `node_modules` and reinstall.
 4. Build the host CLI in `packages/opencode` with `OPENCODE_CHANNEL={{channel}} OPENCODE_VERSION={{version}} bun run build -- --single`.
 5. Ensure the built CLI binary exists at `{{cli}}`.
 6. Run `{{cli}} --version` and verify the output is exactly `{{version}}`.
